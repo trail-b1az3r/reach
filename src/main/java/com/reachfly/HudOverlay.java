@@ -53,10 +53,10 @@ public class HudOverlay {
         String brand;
         int brandColor;
         if (ModConfig.proUnlocked) {
-            brand = "f1sch PRO";
+            brand = "OptiFine Custom PRO";
             brandColor = 0xFFFFD700;
         } else {
-            brand = "f1sch v2.2";
+            brand = "OptiFine Custom 2.3.2";
             brandColor = 0xFFBB66FF;
         }
         int bw = tr.width(brand);

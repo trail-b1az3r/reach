@@ -4,6 +4,7 @@
   "package": "com.reachfly.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
+    "ClientBrandMixin", "FreecamInputMixin", "FreecamLookMixin", "FreecamInteractionMixin",
     "BlockRenderMixin",
     "BlockStateMixin",
     "ClientPlayerInteractionManagerMixin",

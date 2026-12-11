@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "id": "reachfly",
   "version": "${version}",
-  "name": "f1sch client",
-  "description": "The ultimate Minecraft optimization suite with premium features.",
+  "name": "OptiFine (Custom)",
+  "description": "Custom ReachFly client build; not the official OptiFine mod.",
   "authors": [
     "f1schDev"
   ],
@@ -25,9 +25,9 @@
     "reachfly.mixins.json"
   ],
   "depends": {
-    "fabricloader": "\u003e\u003d0.19.3",
-    "minecraft": ">=26.2 <26.4",
-    "java": "\u003e\u003d21",
+    "fabricloader": ">=0.19.5",
+    "minecraft": ">=26.3 <26.4",
+    "java": ">=25",
     "fabric-api": "*"
   },
   "suggests": {

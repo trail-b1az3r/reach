@@ -19,6 +19,9 @@ public class ModConfig {
     private static final Path CONFIG_PATH = FabricLoader.getInstance()
             .getConfigDir().resolve("reachfly.json");
 
+    // Network mode is applied at startup; old configs default to local-only.
+    public static boolean localOnlyMode = true;
+
     // --- Reach ---
     public static boolean reachEnabled = false;
     public static float reachDistance = 6.0f;
@@ -297,6 +300,7 @@ public class ModConfig {
                 String json = Files.readString(CONFIG_PATH);
                 ConfigData data = GSON.fromJson(json, ConfigData.class);
                 if (data != null) {
+                    localOnlyMode = data.localOnlyMode;
                     reachEnabled = data.reachEnabled;
                     reachDistance = clamp(data.reachDistance, REACH_MIN, REACH_MAX);
                     flyEnabled = data.flyEnabled;
@@ -322,7 +326,7 @@ public class ModConfig {
                     eatingHungerThreshold = (int) clamp(data.eatingHungerThreshold, EATING_HUNGER_MIN, EATING_HUNGER_MAX);
                     jesusEnabled = data.jesusEnabled;
                     autoElytraSwapEnabled = data.autoElytraSwapEnabled;
-                    flyToCoordsEnabled = data.flyToCoordsEnabled;
+                    flyToCoordsEnabled = false; // Never resume navigation automatically after restart.
                     flyToX = data.flyToX;
                     flyToY = data.flyToY;
                     flyToZ = data.flyToZ;
@@ -400,7 +404,7 @@ public class ModConfig {
                     nukerRadius = clamp(data.nukerRadius, NUKER_MIN, NUKER_MAX);
                     autoFarmEnabled = data.autoFarmEnabled;
                     phaseEnabled = data.phaseEnabled;
-                    freecamEnabled = data.freecamEnabled;
+                    freecamEnabled = false; // Detached views never resume from disk.
                     timerEnabled = data.timerEnabled;
                     timerSpeed = clamp(data.timerSpeed, TIMER_MIN, TIMER_MAX);
                     chestEspEnabled = data.chestEspEnabled;
@@ -433,6 +437,7 @@ public class ModConfig {
 
     public static void save() {
         ConfigData data = new ConfigData();
+        data.localOnlyMode = localOnlyMode;
         data.reachEnabled = reachEnabled;
         data.reachDistance = reachDistance;
         data.flyEnabled = flyEnabled;
@@ -591,10 +596,11 @@ public class ModConfig {
     private static Map<String, String> savedKeybinds = null;
 
     public static float clamp(float value, float min, float max) {
-        return Math.max(min, Math.min(max, value));
+        return Float.isFinite(value) ? Math.max(min, Math.min(max, value)) : min;
     }
 
     private static class ConfigData {
+        boolean localOnlyMode = true;
         boolean reachEnabled = false;
         float reachDistance = 6.0f;
         boolean flyEnabled = false;

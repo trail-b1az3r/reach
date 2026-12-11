@@ -1,5 +1,7 @@
 package com.reachfly;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -162,7 +164,7 @@ public class ItemGiveScreen extends Screen {
             // Parse the bundled give_item.mcfunction for item -> code mapping
             // Format: execute if entity @s[scores={f1sch.give=N}] run function f1sch:features/macros/give_item {item:"minecraft:xxx"}
             try (InputStream is = ItemGiveScreen.class.getResourceAsStream(
-                    "/data/f1sch/function/features/give_item.mcfunction")) {
+                    "/reachfly-datapack/data/f1sch/function/features/give_item.mcfunction")) {
                 if (is != null) {
                     BufferedReader reader = new BufferedReader(new InputStreamReader(is));
                     String line;
@@ -417,7 +419,7 @@ public class ItemGiveScreen extends Screen {
         double mouseX = event.x();
         double mouseY = event.y();
         int button = event.button();
-        if (button != 0) return false;
+        if (button != InputConstants.MOUSE_BUTTON_LEFT) return false;
 
         int panelW = Math.min(400, this.width - 40);
         int panelX = (this.width - panelW) / 2;
@@ -477,7 +479,7 @@ public class ItemGiveScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (event.key() == 256) {
+        if (event.key() == InputConstants.KEY_ESCAPE) {
             onClose();
             return true;
         }
@@ -491,6 +493,11 @@ public class ItemGiveScreen extends Screen {
     }
 
     private void giveItem(ItemEntry entry) {
+        if (ClientNetworkPolicy.isLocalOnly()) {
+            toastMessage = "Item Give requires server integration (restart to change mode).";
+            toastTimer = 60;
+            return;
+        }
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft == null || minecraft.getConnection() == null) return;
 

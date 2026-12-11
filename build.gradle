@@ -62,9 +62,9 @@ processResources {
     filesMatching("fabric.mod.json") {
         expand "version": project.version
     }
-    // Bundle the server-addon datapack into the client mod JAR
+    // Keep the client item index available without activating the server datapack.
     from("server-addon/datapack/data") {
-        into "data"
+        into "reachfly-datapack/data"
     }
 }
 
@@ -95,3 +95,38 @@ publishing {
         }
     }
 }
+
+// Keep the standalone verification harness separate from framework-discovered tests.
+sourceSets {
+    privacyTest {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+    }
+}
+
+// Verify local-only startup and outbound guards without launching Minecraft.
+tasks.register('privacyCheck', JavaExec) {
+    group = 'verification'
+    description = 'Checks local-only networking defaults, registration and outbound guards.'
+    dependsOn tasks.named('privacyTestClasses')
+    classpath = sourceSets.privacyTest.runtimeClasspath
+    mainClass = 'com.reachfly.LocalOnlyPrivacyCheck'
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(Integer.parseInt(project.java_version))
+    }
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('privacyCheck')
+}
+
+tasks.register('navigationCheck', JavaExec) {
+    group = 'verification'
+    dependsOn tasks.named('privacyTestClasses')
+    classpath = sourceSets.privacyTest.runtimeClasspath
+    mainClass = 'com.reachfly.NavigationCheck'
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(Integer.parseInt(project.java_version))
+    }
+}
+tasks.named('check') { dependsOn tasks.named('navigationCheck') }

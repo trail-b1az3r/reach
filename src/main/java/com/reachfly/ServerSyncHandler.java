@@ -3,7 +3,7 @@ package com.reachfly;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.client.Minecraft;
-import net.minecraft.world.phys.Vec3;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -15,8 +15,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * so the server can apply them authoritatively. Also receives ESP entity
  * data from the server for extended range tracking.
  *
- * If the server addon is NOT installed, packets are silently dropped
- * and features fall back to client-only behavior.
+ * Local-only mode skips registration and all addon sends. Integration mode
+ * sends only when the server advertises support for the feature-sync channel.
  */
 public class ServerSyncHandler {
 
@@ -40,11 +40,37 @@ public class ServerSyncHandler {
 
     private static int syncTicker = 0;
 
+    public static void registerConnectionEvents() {
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> resetConnection());
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> resetConnection());
+    }
+
+    private static void resetConnection() {
+        serverEspEntities.clear();
+        serverEspActive = false;
+        lastOpSelfEnabled = false;
+        lastKnockbackEnabled = false;
+        lastKnockbackStrength = 0;
+        lastReachEnabled = false;
+        lastReachDistance = 0;
+        lastSpeedEnabled = false;
+        lastSpeedMultiplier = 0;
+        lastNoFallEnabled = false;
+        lastFlyEnabled = false;
+        lastFlySpeed = 0;
+        lastEspEnabled = false;
+        syncTicker = 0;
+        TeleportHandler.resetConnection();
+        ProHandlers.resetConnection();
+        BaritoneHandler.resetConnection();
+    }
+
     /**
      * Register payload types and S2C receivers.
      * Called during mod initialization.
      */
     public static void registerPayloads() {
+        if (ClientNetworkPolicy.isLocalOnly()) return;
         // Register C2S payload types
         PayloadTypeRegistry.serverboundPlay().register(FeatureSyncPayload.ID, FeatureSyncPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(ItemGivePayload.ID, ItemGivePayload.CODEC);
@@ -53,6 +79,7 @@ public class ServerSyncHandler {
         PayloadTypeRegistry.clientboundPlay().register(EspDataPayload.ID, EspDataPayload.CODEC);
         ClientPlayNetworking.registerGlobalReceiver(EspDataPayload.ID,
                 (payload, context) -> {
+                    if (ClientNetworkPolicy.isLocalOnly()) return;
                     // Update ESP entity data on the render thread
                     serverEspEntities.clear();
                     serverEspEntities.addAll(payload.entities());
@@ -64,7 +91,9 @@ public class ServerSyncHandler {
      * Called every client tick. Detects feature state changes and syncs to server.
      */
     public static void tick(Minecraft client) {
+        if (ClientNetworkPolicy.isLocalOnly()) return;
         if (client.player == null || client.getConnection() == null) return;
+        if (!ClientPlayNetworking.canSend(FeatureSyncPayload.ID)) return;
 
         syncTicker++;
 
@@ -170,10 +199,12 @@ public class ServerSyncHandler {
     }
 
     private static void sendSync(String feature, boolean enabled, float value) {
+        if (ClientNetworkPolicy.isLocalOnly()) return;
+        if (!ClientPlayNetworking.canSend(FeatureSyncPayload.ID)) return;
         try {
             ClientPlayNetworking.send(new FeatureSyncPayload(feature, enabled, value));
         } catch (Exception ignored) {
-            // Server addon not installed - silently ignore
+            // The connection may have closed after the capability check.
         }
     }
 }

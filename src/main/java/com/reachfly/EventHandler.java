@@ -3,17 +3,38 @@ package com.reachfly;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.Minecraft;
+import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
 public class EventHandler {
 
     public static void register() {
+        ServerSyncHandler.registerConnectionEvents();
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            FlyToCoordsHandler.onDisable();
+            ModConfig.flyToCoordsEnabled = false;
+            FreecamHandler.reset(client);
+            ModConfig.freecamEnabled = false;
+        });
+        // Reserve '#' for local automation, including misspelled commands.
+        ClientSendMessageEvents.ALLOW_CHAT.register(message -> {
+            if (!message.startsWith("#")) return true;
+            if (!BaritoneHandler.parseCommand(message)) {
+                Minecraft client = Minecraft.getInstance();
+                if (client.player != null) {
+                    client.player.sendOverlayMessage(Component.literal("Unknown local command. Use #help."));
+                }
+            }
+            return false;
+        });
         ClientTickEvents.END_CLIENT_TICK.register(EventHandler::onClientTick);
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("reachfly", "hud"), HudOverlay::render);
         EspRenderer.register();
     }
 
     private static void onClientTick(Minecraft client) {
+        FreecamHandler.tick(client);
         if (client.player == null) return;
 
         while (KeybindHandler.toggleHud.consumeClick()) {
@@ -135,6 +156,13 @@ public class EventHandler {
             client.gui.setScreen(new ConfigScreen(client.gui.screen()));
         }
 
+        if (FreecamHandler.isActive()) return;
+        if (ModConfig.flyToCoordsEnabled) {
+            FlyHandler.tick(client);
+            FlyToCoordsHandler.tick(client);
+            return;
+        }
+
         // Run feature tick handlers
         ReachHandler.tick(client);
         FlyHandler.tick(client);
@@ -151,13 +179,14 @@ public class EventHandler {
         XrayHandler.tick(client);
         KnockbackHandler.tick(client);
         WalkToCoordsHandler.tick(client);
+        BaritoneHandler.tick(client);
         AutoTotemHandler.tick(client);
         AutoArmorHandler.tick(client);
         ScaffoldHandler.tick(client);
         TeleportHandler.tick(client);
         MeteorHandlers.tick(client);
         ProHandlers.tick(client);
-        FreecamHandler.tick(client);
+
         WurstHandlers.tick(client);
         MeteorV2Handlers.tick(client);
         ServerSyncHandler.tick(client);

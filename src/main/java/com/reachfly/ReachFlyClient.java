@@ -19,17 +19,23 @@ public class ReachFlyClient implements ClientModInitializer {
 
         // Load saved config from disk
         ModConfig.load();
+        ClientNetworkPolicy.initialize(ModConfig.localOnlyMode);
 
         // Register all keybinds
         KeybindHandler.register();
 
-        // Register networking payloads
-        TeleportHandler.registerPayload();
-        ServerSyncHandler.registerPayloads();
+        // Skipping sends alone is insufficient: receivers advertise their channel IDs.
+        if (!ClientNetworkPolicy.isLocalOnly()) {
+            TeleportHandler.registerPayload();
+            ServerSyncHandler.registerPayloads();
+        }
 
         // Register tick and render event handlers
         EventHandler.register();
 
+        LOGGER.info("[f1sch] Network mode: {}; client brand: {}",
+                ClientNetworkPolicy.isLocalOnly() ? "local-only" : "server-integration",
+                net.minecraft.client.ClientBrandRetriever.getClientModName());
         LOGGER.info("[f1sch] Initialization complete.");
     }
 }

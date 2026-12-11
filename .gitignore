@@ -1,2 +1,5 @@
 .gradle/
 build/
+.gradle-user/
+/run/
+/logs/

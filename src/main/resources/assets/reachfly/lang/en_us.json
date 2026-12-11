@@ -1,5 +1,5 @@
 {
-  "key.categories.reachfly.category": "f1sch client",
+  "key.categories.reachfly.category": "OptiFine (Custom)",
   "key.reachfly.toggle_reach": "Toggle Reach",
   "key.reachfly.toggle_fly": "Toggle Fly",
   "key.reachfly.toggle_esp": "Toggle ESP",
@@ -21,5 +21,6 @@
   "key.reachfly.toggle_scaffold": "Toggle Scaffold",
   "key.reachfly.toggle_hud": "Toggle HUD",
   "key.reachfly.trigger_teleport": "Teleport to Coords",
-  "key.reachfly.open_config": "Open Config"
+  "key.reachfly.open_config": "Open Config",
+  "key.category.reachfly.main": "OptiFine (Custom)"
 }

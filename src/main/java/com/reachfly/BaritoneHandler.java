@@ -169,7 +169,7 @@ public class BaritoneHandler {
             case "#baritone", "#b" -> {
                 if (parts.length >= 2) {
                     // Redirect: #baritone goto X Y Z -> #goto X Y Z
-                    String[] newParts = new String[parts.length];
+                    String[] newParts = new String[parts.length - 1];
                     newParts[0] = "#" + parts[1];
                     System.arraycopy(parts, 2, newParts, 1, parts.length - 2);
                     return parseCommand(String.join(" ", newParts));
@@ -208,6 +208,15 @@ public class BaritoneHandler {
         statusMessage = "Idle";
         sendMsg("\u00a7b[Baritone] \u00a7cStopped");
         ModConfig.save();
+    }
+
+    public static void resetConnection() {
+        ModConfig.baritoneMode = "idle";
+        resetState();
+        releaseKeys();
+        statusMessage = "Idle";
+        tickCounter = 0;
+        msgCooldown = 0;
     }
 
     private static void resetState() {
@@ -737,6 +746,7 @@ public class BaritoneHandler {
     }
 
     private static void requestItem(Minecraft client, Block block) {
+        if (ClientNetworkPolicy.isLocalOnly()) return;
         String blockId = BuiltInRegistries.BLOCK.getKey(block).toString();
 
         // Try server addon payload first

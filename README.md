@@ -1,10 +1,16 @@
-# f1sch client
+# OptiFine (Custom)
+
+This is a modified ReachFly cheat client branded as **OptiFine (Custom)**. The OptiFine name is a display label applied to a client that retains cheat features; it does not turn the code into an optimization mod. It is not official OptiFine, provides no OptiFine optimizations, and is not guaranteed to be undetectable. The internal mod ID remains `reachfly`.
+
+[Documentation](docs/README.md) | [User guide](docs/UserGuide.md) | [Changes](docs/Changes.md) | [Validation](docs/Validation.md)
+
+Personal display branding of f1sch client, not official OptiFine. Internal IDs, networking channels and functionality remain ReachFly. Default build target: Minecraft 26.3 / Java 25.
 
 A client-side Fabric mod for Minecraft with 25+ hack features including extended reach, fly, ESP, auto-combat, teleport, X-Ray, knockback, Jesus (walk on water), step, safewalk, auto-log, and more. Inspired by Meteor, Future, and Rusherhack clients.
 
-**Supported Versions:** 26.2 | 26.3 (requires Java 25, Fabric Loader 0.19.5+)
+**This custom build targets Minecraft 26.3** (requires Java 25 and Fabric Loader 0.19.5+). Fabric API 0.164.0+26.3 is bundled.
 
-Build for a specific version with `./gradlew build -Pminecraft_version=26.3` (defaults to 26.2). A single built jar runs on both 26.2 and 26.3.
+Build for a specific version with `./gradlew build -Pminecraft_version=26.3` (defaults to 26.3). This custom build declares support for 26.3 only.
 
 [![Build](https://github.com/minerofthesoal/reach/actions/workflows/build.yml/badge.svg)](https://github.com/minerofthesoal/reach/actions/workflows/build.yml)
 
@@ -52,6 +58,16 @@ All keybinds are configurable in Minecraft's Controls menu under the "f1sch clie
 3. Download the latest JAR from [Releases](../../releases) or [Actions](../../actions)
 4. Place the JAR in your `.minecraft/mods/` folder
 5. Launch Minecraft
+
+### Local-only mode (default)
+
+`Right Shift` > `Player` > `Local-only (restart)` controls the startup networking policy. It defaults to ON even for older config files. Restart Minecraft after changing it; the setting is saved as `localOnlyMode` in `config/reachfly.json`.
+
+With local-only ON, this mod does not register its custom payloads or ESP receiver, send addon/datapack requests, or send automated chat. Local `#` commands stay on the client. The self-reported client brand is `vanilla`; the display name remains `OptiFine (Custom)`. This is not official OptiFine and does not provide its rendering optimizations.
+
+Client rendering and gameplay handlers remain available, but servers still see gameplay actions and enforce their rules. Item Give, server teleport, remote ESP and server-applied attributes need server integration and are unavailable in local-only mode. Beta teleport is an existing separate movement-packet mode; it remains server-visible and is not automatically enabled as a fallback.
+
+Turn local-only OFF and restart only when using the server integration intentionally. This restores the original custom channels, trigger commands and enabled automatic-chat features. Fabric API and other mods may still identify themselves regardless of this setting. See [the network review](docs/NetworkAudit.md) for scope and validation.
 
 ### Server Addon v2 (Optional)
 
@@ -154,7 +170,7 @@ Detailed documentation is in the [docs/wiki](docs/wiki/) folder. Start with the 
 
 ## Building from Source
 
-Requires **JDK 21**.
+Requires **JDK 25**.
 
 ```bash
 git clone https://github.com/minerofthesoal/reach.git
@@ -168,7 +184,7 @@ git checkout mc-1.21.4   # or mc-1.21.1
 ./gradlew build
 ```
 
-The built JAR will be at `build/libs/reach-fly-mod-<version>.jar`.
+The built JAR will be at `build/libs/OptiFine-Custom-<version>.jar`.
 
 To build the server addon:
 ```bash

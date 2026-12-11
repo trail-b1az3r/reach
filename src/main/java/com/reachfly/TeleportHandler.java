@@ -21,6 +21,12 @@ public class TeleportHandler {
     private static int cooldownTicks = 0;
     private static long lastTeleportTime = 0;
 
+    public static void resetConnection() {
+        pendingTeleport = false;
+        cooldownTicks = 0;
+        lastTeleportTime = 0;
+    }
+
     public static void triggerTeleport() {
         // Prevent rapid trigger from held key - require 2 second gap minimum
         long now = System.currentTimeMillis();
@@ -70,6 +76,10 @@ public class TeleportHandler {
 
     private static void normalTeleport(Minecraft client, LocalPlayer player,
                                         double tx, double ty, double tz) {
+        if (ClientNetworkPolicy.isLocalOnly()) {
+            player.sendOverlayMessage(Component.literal("Server teleport is disabled in local-only mode."));
+            return;
+        }
         if (ClientPlayNetworking.canSend(TeleportPayload.ID)) {
             ClientPlayNetworking.send(new TeleportPayload(tx, ty, tz));
             player.sendOverlayMessage(
@@ -89,6 +99,7 @@ public class TeleportHandler {
      */
     private static void datapackTeleport(Minecraft client, LocalPlayer player,
                                           double tx, double ty, double tz) {
+        if (ClientNetworkPolicy.isLocalOnly()) return;
         if (client.getConnection() == null) return;
 
         // Send all coordinates + trigger at once
@@ -124,6 +135,7 @@ public class TeleportHandler {
     }
 
     public static void registerPayload() {
+        if (ClientNetworkPolicy.isLocalOnly()) return;
         net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry
                 .serverboundPlay()
                 .register(TeleportPayload.ID, TeleportPayload.CODEC);

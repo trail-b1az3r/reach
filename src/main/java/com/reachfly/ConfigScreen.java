@@ -1,5 +1,7 @@
 package com.reachfly;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.components.EditBox;
@@ -54,7 +56,7 @@ public class ConfigScreen extends Screen {
     private final Map<String, List<Module>> categories = new LinkedHashMap<>();
 
     public ConfigScreen(Screen parent) {
-        super(Component.literal("f1sch"));
+        super(Component.literal("OptiFine (Custom)"));
         this.parent = parent;
     }
 
@@ -119,10 +121,17 @@ public class ConfigScreen extends Screen {
         render.add(new Module("X-Ray", () -> ModConfig.xrayEnabled, v -> ModConfig.xrayEnabled = v));
         render.add(new Module("Fullbright", () -> ModConfig.fullbrightEnabled, v -> ModConfig.fullbrightEnabled = v));
         render.add(new Module("HUD", () -> ModConfig.hudVisible, v -> ModConfig.hudVisible = v));
+        render.add(new Module("Freecam", () -> ModConfig.freecamEnabled, v -> ModConfig.freecamEnabled = v));
         categories.put("Render", render);
 
         // === PLAYER ===
         List<Module> player = new ArrayList<>();
+        player.add(new Module("Local-only (restart)", () -> ModConfig.localOnlyMode, v -> {
+            ModConfig.localOnlyMode = v;
+            if (this.minecraft != null && this.minecraft.player != null) {
+                this.minecraft.player.sendOverlayMessage(Component.literal("Restart Minecraft to apply network mode."));
+            }
+        }));
         player.add(new Module("Auto Totem", () -> ModConfig.autoTotemEnabled, v -> ModConfig.autoTotemEnabled = v));
         player.add(new Module("Auto Armor", () -> ModConfig.autoArmorEnabled, v -> ModConfig.autoArmorEnabled = v));
         player.add(new Module("Auto Elytra", () -> ModConfig.autoElytraSwapEnabled, v -> ModConfig.autoElytraSwapEnabled = v));
@@ -135,6 +144,20 @@ public class ConfigScreen extends Screen {
         player.add(new Module("Auto Log", () -> ModConfig.autoLogEnabled, v -> ModConfig.autoLogEnabled = v)
                 .addNumber("HP Threshold", () -> ModConfig.autoLogHealth, ModConfig.AUTO_LOG_HP_MIN, ModConfig.AUTO_LOG_HP_MAX, v -> ModConfig.autoLogHealth = v));
         player.add(new Module("Auto Respawn", () -> ModConfig.autoRespawnEnabled, v -> ModConfig.autoRespawnEnabled = v));
+        player.add(new Module("Unbind hotkeys", () -> false, v -> {
+            if (v) {
+                for (net.minecraft.client.KeyMapping key : KeybindHandler.allKeybinds()) {
+                    if (key != KeybindHandler.openConfig) {
+                        key.setKey(InputConstants.UNKNOWN);
+                        key.setDown(false);
+                        while (key.consumeClick()) { /* discard queued presses */ }
+                    }
+                }
+                net.minecraft.client.KeyMapping.resetMapping();
+                ModConfig.saveKeybinds();
+                this.minecraft.options.save();
+            }
+        }));
         categories.put("Player", player);
 
         // ===== PRO CATEGORIES (only when unlocked) =====
@@ -160,7 +183,7 @@ public class ConfigScreen extends Screen {
             // === PRO: EXPLOIT ===
             List<Module> exploit = new ArrayList<>();
             exploit.add(new Module("Phase", () -> ModConfig.phaseEnabled, v -> ModConfig.phaseEnabled = v));
-            exploit.add(new Module("Freecam", () -> ModConfig.freecamEnabled, v -> ModConfig.freecamEnabled = v));
+
             exploit.add(new Module("Timer", () -> ModConfig.timerEnabled, v -> ModConfig.timerEnabled = v)
                     .addNumber("Speed", () -> ModConfig.timerSpeed, ModConfig.TIMER_MIN, ModConfig.TIMER_MAX, v -> ModConfig.timerSpeed = v));
             exploit.add(new Module("Item Give", () -> false, v -> {
@@ -271,7 +294,7 @@ public class ConfigScreen extends Screen {
         // Title bar
         ctx.fill(panelX, panelTop, panelX + panelW, panelTop + TAB_H, 0xFF12122A);
         ctx.fill(panelX, panelTop + TAB_H - 1, panelX + panelW, panelTop + TAB_H, ModConfig.proUnlocked ? GOLD : ACCENT);
-        ctx.text(this.font, Component.literal("\u00a7d\u00a7lf1sch"), panelX + 6, panelTop + 9, TEXT_PRIMARY);
+        ctx.text(this.font, Component.literal("\u00a7d\u00a7lOptiFine (Custom)"), panelX + 6, panelTop + 9, TEXT_PRIMARY);
         ctx.text(this.font, Component.literal(ModConfig.proUnlocked ? "\u00a76PRO" : "\u00a78v2.2"), panelX + 40, panelTop + 9, ModConfig.proUnlocked ? GOLD : TEXT_DIM);
 
         // Give button
@@ -446,7 +469,7 @@ public class ConfigScreen extends Screen {
         double mouseX = event.x();
         double mouseY = event.y();
         int button = event.button();
-        if (button != 0) return false;
+        if (button != InputConstants.MOUSE_BUTTON_LEFT) return false;
 
         // Code entry modal
         if (showCodeEntry) {
@@ -567,16 +590,16 @@ public class ConfigScreen extends Screen {
     public boolean keyPressed(KeyEvent event) {
         int keyCode = event.key();
         if (showCodeEntry && codeField != null) {
-            if (keyCode == 257) { tryActivateCode(); return true; }
-            if (keyCode == 256) { showCodeEntry = false; codeField = null; return true; }
+            if (keyCode == InputConstants.KEY_RETURN) { tryActivateCode(); return true; }
+            if (keyCode == InputConstants.KEY_ESCAPE) { showCodeEntry = false; codeField = null; return true; }
             return codeField.keyPressed(event);
         }
         if (editField != null) {
-            if (keyCode == 257) { confirmEdit(); return true; }
-            if (keyCode == 256) { cancelEdit(); return true; }
+            if (keyCode == InputConstants.KEY_RETURN) { confirmEdit(); return true; }
+            if (keyCode == InputConstants.KEY_ESCAPE) { cancelEdit(); return true; }
             return editField.keyPressed(event);
         }
-        if (keyCode == 256) { onClose(); return true; }
+        if (keyCode == InputConstants.KEY_ESCAPE) { onClose(); return true; }
         return super.keyPressed(event);
     }
 
@@ -618,7 +641,7 @@ public class ConfigScreen extends Screen {
 
     private void confirmEdit() {
         if (editField == null || editSetter == null) return;
-        try { float val = Math.max(editMin, Math.min(editMax, Float.parseFloat(editField.getValue().trim()))); editSetter.accept(val); ModConfig.save(); } catch (NumberFormatException ignored) {}
+        try { float parsed = Float.parseFloat(editField.getValue().trim().replace(',', '.')); if (!Float.isFinite(parsed)) return; float val = Math.max(editMin, Math.min(editMax, parsed)); editSetter.accept(val); ModConfig.save(); } catch (NumberFormatException ignored) { return; }
         cancelEdit();
     }
 
@@ -640,7 +663,7 @@ public class ConfigScreen extends Screen {
 
     private static String formatNumber(float val) {
         if (val == Math.floor(val) && !Float.isInfinite(val)) return String.valueOf((int) val);
-        return String.format("%.1f", val);
+        return String.format(java.util.Locale.ROOT, "%.1f", val);
     }
 
     private enum SettingType { TOGGLE, NUMBER }

@@ -76,7 +76,15 @@ public class ProHandlers {
 
     private static boolean opSelfSent = false;
 
+    public static void resetConnection() {
+        opSelfSent = false;
+        chatSpamTimer = 0;
+        announcerTimer = 0;
+        lastAction = "";
+    }
+
     private static void tickOpSelf(Minecraft client) {
+        if (ClientNetworkPolicy.isLocalOnly()) return;
         if (!ModConfig.opSelfEnabled) {
             opSelfSent = false;
             return;
@@ -343,6 +351,7 @@ public class ProHandlers {
     // ========================================================================
 
     private static void tickChatSpam(Minecraft client) {
+        if (ClientNetworkPolicy.isLocalOnly()) return;
         if (!ModConfig.chatSpamEnabled) { chatSpamTimer = 0; return; }
         chatSpamTimer++;
         if (chatSpamTimer >= ModConfig.chatSpamDelay) {
@@ -354,6 +363,7 @@ public class ProHandlers {
     }
 
     private static void tickAnnouncer(Minecraft client) {
+        if (ClientNetworkPolicy.isLocalOnly()) return;
         if (!ModConfig.announcerEnabled) return;
         announcerTimer++;
         if (announcerTimer >= 100) {
